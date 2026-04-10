@@ -567,21 +567,55 @@ function updateProductCount() {
 }
 
 async function loadProductsFromSheet() {
-  if (!settings.scriptUrl) return;
+  if (!settings.scriptUrl) {
+    populateProductSelects();
+    return;
+  }
+
+  // 로딩 중 안내
+  ['cam-product','man-product'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<option value="">⏳ 제품 목록 불러오는 중...</option>';
+  });
+
   try {
-    const resp = await fetch(settings.scriptUrl + '?action=getProducts');
+    const url = settings.scriptUrl + '?action=getProducts&t=' + Date.now();
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const data = await resp.json();
+
+    if (data.status === 'error') throw new Error(data.message);
+
     if (data.products && data.products.length > 0) {
       PRODUCTS = data.products;
       settings.products = data.products;
       localStorage.setItem('klean-settings', JSON.stringify(settings));
-      // 설정 textarea도 갱신
+
+      // 설정 textarea 갱신
       const ta = document.getElementById('set-products');
       if (ta) { ta.value = data.products.join('\n'); updateProductCount(); }
+
       populateProductSelects();
-      showToast('✓ 제품 목록 갱신 완료 (' + data.products.length + '개)', 'success');
+
+      const info = data.sheetName ? ' [' + data.sheetName + ' ' + data.range + ']' : '';
+      showToast('✓ 제품 목록 ' + data.products.length + '개 로드' + info, 'success');
+    } else {
+      throw new Error('A4:A47 범위에 제품 데이터가 없습니다');
     }
-  } catch(e) {}
+  } catch(e) {
+    console.error('getProducts error:', e);
+    // 캐시된 목록이 있으면 사용, 없으면 에러 안내
+    if (PRODUCTS.length > 0) {
+      populateProductSelects();
+      showToast('⚠ 시트 연결 실패 — 저장된 목록 사용 중', 'error');
+    } else {
+      ['cam-product','man-product'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<option value="">⚠ 로드 실패 — 설정에서 URL 확인</option>';
+      });
+      showToast('제품 로드 실패: ' + e.message, 'error');
+    }
+  }
 }
 
 function populateProductSelects() {
