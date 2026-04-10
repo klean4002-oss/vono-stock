@@ -1,0 +1,14 @@
+{
+  "name": "클린 재고관리",
+  "short_name": "클린재고",
+  "description": "클린(klean.co.kr) 스위치·콘센트 재고 관리 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#0f1117",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
